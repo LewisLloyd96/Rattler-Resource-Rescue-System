@@ -40,7 +40,7 @@ function errorMessage(payload: unknown): string | undefined {
   return text(fields.detail) ?? Object.values(fields).map(text).find((message) => message !== undefined)
 }
 
-async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
+export async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const headers: Record<string, string> = { Accept: 'application/json' }
   if (options.body !== undefined) headers['Content-Type'] = 'application/json'
   if (options.token) headers.Authorization = `Bearer ${options.token}`

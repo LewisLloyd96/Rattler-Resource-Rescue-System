@@ -1,5 +1,7 @@
 from django.urls import path
 
+from api import account_views
+
 from api.views import (
     CurrentAccountView,
     DepartmentWorkspaceView,
@@ -62,3 +64,5 @@ urlpatterns = [
     path('organization/', OrganizationWorkspaceView.as_view(), name='organization'),
     path('reports/', ReportQueueView.as_view(), name='reports'),
 ]
+
+urlpatterns += account_views.urlpatterns

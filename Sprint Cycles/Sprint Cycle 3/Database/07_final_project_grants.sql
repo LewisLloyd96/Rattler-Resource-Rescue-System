@@ -1,0 +1,7 @@
+-- Final project: extra privileges for the Django account (run after 06_app_read_grants.sql).
+-- Each section matches the use cases added by one team member.
+
+-- All roles (registration, profile management, notifications)
+GRANT INSERT ON rattler_resource_rescue.user TO 'rrrs_app'@'%';
+GRANT UPDATE (first_name, last_name, password_hash, email_verified_at) ON rattler_resource_rescue.user TO 'rrrs_app'@'%';
+GRANT INSERT, UPDATE (is_read) ON rattler_resource_rescue.notification TO 'rrrs_app'@'%';

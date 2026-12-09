@@ -22,6 +22,7 @@ import {
   SlidersHorizontal,
   Sparkles,
   Tag,
+  UserRound,
   Users,
   type LucideIcon,
 } from 'lucide-react'
@@ -76,12 +77,14 @@ import type {
   Role,
   SystemSetting,
 } from './data'
+import { NotificationBell, NotificationsPanel, ProfilePanel, RegisterForm, SearchPanel } from './features/account'
 
 type Screen = 'overview' | 'users' | 'categories' | 'reports-queue' | 'reported-listings' | 'activity' | 'settings'
   | 'browse' | 'create-listing' | 'reservations' | 'my-listings' | 'messages'
   | 'department' | 'department-reservations' | 'department-profile'
   | 'organization-activity' | 'organization-listings-reservations'
   | 'organization-drives' | 'organization-profile' | 'actions'
+  | 'search' | 'notifications' | 'profile'
 type NavigationItem = { label: string; screen: Screen; icon: LucideIcon }
 type WorkspaceData =
   | { kind: 'users'; users: Account[]; roles: string[] }
@@ -148,6 +151,13 @@ const roleNavigation: Record<Role, NavigationItem[]> = {
     { label: 'Action history', screen: 'actions', icon: ClipboardList },
   ],
 }
+
+// Every signed-in role can search, read notifications and manage their own profile.
+const commonNavigation: NavigationItem[] = [
+  { label: 'Search', screen: 'search', icon: Search },
+  { label: 'Notifications', screen: 'notifications', icon: Bell },
+  { label: 'My profile', screen: 'profile', icon: UserRound },
+]
 
 const roleHeadlines: Record<Role, { title: string; description: string; feature: string; screen: Screen }> = {
   Administrator: {
@@ -300,6 +310,8 @@ function SignIn({ onSignIn, notice }: { onSignIn: (token: string, account: Accou
   const [password, setPassword] = useState('')
   const [error, setError] = useState(notice)
   const [submitting, setSubmitting] = useState(false)
+  const [registering, setRegistering] = useState(false)
+  const [registeredNotice, setRegisteredNotice] = useState('')
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -347,9 +359,16 @@ function SignIn({ onSignIn, notice }: { onSignIn: (token: string, account: Accou
 
         <section className="mx-auto w-full max-w-lg rounded-3xl border border-stone-200 bg-white p-6 shadow-xl shadow-emerald-950/5 sm:p-9">
           <div className="mb-7">
-            <h2 className="text-2xl font-bold tracking-tight">Welcome back</h2>
-            <p className="mt-1 text-sm text-slate-500">Sign in with an account from the Rattler Resource Rescue database.</p>
+            <h2 className="text-2xl font-bold tracking-tight">{registering ? 'Create your account' : 'Welcome back'}</h2>
+            <p className="mt-1 text-sm text-slate-500">{registering ? 'Register with your FAMU campus email to share and reserve free items.' : 'Sign in with an account from the Rattler Resource Rescue database.'}</p>
           </div>
+          {registering ? (
+            <RegisterForm onRegistered={(registeredEmail) => {
+              setEmail(registeredEmail)
+              setRegistering(false)
+              setRegisteredNotice('Your email is verified. Sign in with your new password.')
+            }} />
+          ) : (
           <form onSubmit={submit} className="space-y-4">
             <label className="block text-sm font-medium text-slate-700">
               FAMU email
@@ -375,11 +394,19 @@ function SignIn({ onSignIn, notice }: { onSignIn: (token: string, account: Accou
                 className="mt-1.5 w-full rounded-xl border border-stone-300 bg-white px-3.5 py-3 text-sm outline-none transition placeholder:text-slate-400 focus:border-emerald-700 focus:ring-4 focus:ring-emerald-700/10"
               />
             </label>
+            {registeredNotice && !error && <p role="status" className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-900">{registeredNotice}</p>}
             {error && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
             <button type="submit" disabled={submitting} className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-900 px-4 py-3 font-semibold text-white transition hover:bg-emerald-800 disabled:cursor-wait disabled:opacity-70">
               <LogIn size={17} aria-hidden />{submitting ? 'Signing in…' : 'Sign in'}
             </button>
           </form>
+          )}
+          <p className="mt-5 text-center text-sm text-slate-600">
+            {registering ? 'Already have an account?' : 'New to Rattler Resource Rescue?'}{' '}
+            <button type="button" onClick={() => { setRegistering(!registering); setError('') }} className="font-semibold text-emerald-800 underline-offset-2 hover:underline">
+              {registering ? 'Sign in' : 'Create an account'}
+            </button>
+          </p>
           <div className="mt-6 rounded-xl border border-emerald-100 bg-emerald-50/70 p-4">
             <p className="text-xs font-bold uppercase tracking-wider text-emerald-900">Local sample accounts</p>
             <p className="mt-1 text-xs leading-5 text-slate-600">The Sprint III sample users use the shared development password <code className="rounded bg-white px-1.5 py-0.5 font-semibold text-emerald-900">Rattler2026!</code>. Their role is loaded from the database after sign-in.</p>
@@ -589,7 +616,7 @@ function App() {
   const role = account.role
   const accountId = account.id
   const reserveOwner = fullName(account)
-  const navigation = roleNavigation[role]
+  const navigation = [...roleNavigation[role], ...commonNavigation]
   const headline = roleHeadlines[role]
   const department = workspaceData?.kind === 'department' ? workspaceData.workspace : null
   const organization = workspaceData?.kind === 'organization' ? workspaceData.workspace : null
@@ -1585,6 +1612,7 @@ function App() {
               <span className={`h-1.5 w-1.5 rounded-full ${dataError ? 'bg-red-600' : dataLoading ? 'bg-amber-500' : 'bg-emerald-600'}`} />
               {dataError ? 'API error' : dataLoading ? 'Loading data' : 'Database connected'}
             </span>
+            <NotificationBell token={token} refreshKey={refreshVersion} onOpen={() => openScreen('notifications', 'Notifications')} />
             <div className="flex h-9 w-9 items-center justify-center rounded-full bg-emerald-100 text-sm font-bold text-emerald-900" aria-label={`Signed in as ${fullName(account)}`}>{account.firstName[0]}{account.lastName[0]}</div>
           </div>
         </header>
@@ -1623,6 +1651,9 @@ function App() {
               {screen === 'reports-queue' && ['Administrator', 'Community Moderator'].includes(role) && renderReports()}
               {screen === 'reported-listings' && role === 'Community Moderator' && renderReportedListings()}
               {screen === 'actions' && role === 'Community Moderator' && renderModerationActions()}
+              {screen === 'search' && <SearchPanel token={token} />}
+              {screen === 'notifications' && <NotificationsPanel token={token} onChange={() => setRefreshVersion((value) => value + 1)} />}
+              {screen === 'profile' && <ProfilePanel token={token} onNameChange={(firstName, lastName) => setAccount({ ...account, firstName, lastName })} />}
             </>
           )}
           <div className="mt-8 flex justify-end">
