@@ -113,6 +113,7 @@ type ListingFields = {
   item_condition: string
   quantity: number
   pickup_location: string
+  image_url?: string
 }
 
 export function createListing(token: string, listing: ListingFields) {

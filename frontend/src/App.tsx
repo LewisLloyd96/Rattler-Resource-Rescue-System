@@ -77,6 +77,7 @@ import type {
   Role,
   SystemSetting,
 } from './data'
+import { CollectionDrivesPanel, ExchangesPanel, ReceiveItemsPanel, ReportProblemPanel, ReuseHistoryPanel } from './features/exchanges'
 import { NotificationBell, NotificationsPanel, ProfilePanel, RegisterForm, SearchPanel } from './features/account'
 
 type Screen = 'overview' | 'users' | 'categories' | 'reports-queue' | 'reported-listings' | 'activity' | 'settings'
@@ -85,6 +86,7 @@ type Screen = 'overview' | 'users' | 'categories' | 'reports-queue' | 'reported-
   | 'organization-activity' | 'organization-listings-reservations'
   | 'organization-drives' | 'organization-profile' | 'actions'
   | 'search' | 'notifications' | 'profile'
+  | 'exchanges' | 'drives' | 'report-problem' | 'reuse-history' | 'receive-items'
 type NavigationItem = { label: string; screen: Screen; icon: LucideIcon }
 type WorkspaceData =
   | { kind: 'users'; users: Account[]; roles: string[] }
@@ -128,6 +130,10 @@ const roleNavigation: Record<Role, NavigationItem[]> = {
     { label: 'My reservations', screen: 'reservations', icon: CalendarDays },
     { label: 'My listings', screen: 'my-listings', icon: BookOpen },
     { label: 'Messages', screen: 'messages', icon: Bell },
+    { label: 'Exchanges', screen: 'exchanges', icon: HandHelping },
+    { label: 'Collection drives', screen: 'drives', icon: Sparkles },
+    { label: 'Report a problem', screen: 'report-problem', icon: Flag },
+    { label: 'Reuse history', screen: 'reuse-history', icon: Leaf },
   ],
   'Department Representative': [
     { label: 'Overview', screen: 'overview', icon: LayoutDashboard },
@@ -135,6 +141,10 @@ const roleNavigation: Record<Role, NavigationItem[]> = {
     { label: 'Reservations', screen: 'department-reservations', icon: CalendarDays },
     { label: 'Department profile', screen: 'department-profile', icon: BadgeCheck },
     { label: 'Activity report', screen: 'activity', icon: ClipboardList },
+    { label: 'Receive items', screen: 'receive-items', icon: Search },
+    { label: 'Exchanges', screen: 'exchanges', icon: HandHelping },
+    { label: 'Reuse history', screen: 'reuse-history', icon: Leaf },
+    { label: 'Report a problem', screen: 'report-problem', icon: Flag },
   ],
   'Student Organization Representative': [
     { label: 'Overview', screen: 'overview', icon: LayoutDashboard },
@@ -142,6 +152,10 @@ const roleNavigation: Record<Role, NavigationItem[]> = {
     { label: 'Listings & reservations', screen: 'organization-listings-reservations', icon: Package },
     { label: 'Drives & giveaways', screen: 'organization-drives', icon: CalendarDays },
     { label: 'Organization profile', screen: 'organization-profile', icon: BadgeCheck },
+    { label: 'Receive items', screen: 'receive-items', icon: Search },
+    { label: 'Exchanges', screen: 'exchanges', icon: HandHelping },
+    { label: 'Reuse history', screen: 'reuse-history', icon: Leaf },
+    { label: 'Report a problem', screen: 'report-problem', icon: Flag },
   ],
   'Community Moderator': [
     { label: 'Overview', screen: 'overview', icon: LayoutDashboard },
@@ -1086,6 +1100,7 @@ function App() {
         item_condition: fieldValue(values, 'item_condition'),
         quantity: Number(values.get('quantity')),
         pickup_location: fieldValue(values, 'pickup_location'),
+        image_url: fieldValue(values, 'image_url') || undefined,
       }
       void runFeatureAction(
         () => forDepartment ? saveDepartmentListing(token, listing, item?.id) : createListing(token, listing),
@@ -1107,6 +1122,9 @@ function App() {
           </label>
           <label className="block text-sm font-medium text-slate-700">Description
             <textarea name="description" defaultValue={item?.description} required rows={4} maxLength={10000} className="mt-1.5 w-full rounded-xl border border-stone-300 px-3.5 py-3 outline-none focus:border-emerald-700" />
+          </label>
+          <label className="block text-sm font-medium text-slate-700">Photo URL <span className="font-normal text-slate-400">(optional)</span>
+            <input name="image_url" type="url" maxLength={500} placeholder="https://..." className="mt-1.5 w-full rounded-xl border border-stone-300 px-3.5 py-3" />
           </label>
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="block text-sm font-medium text-slate-700">Category
@@ -1651,6 +1669,11 @@ function App() {
               {screen === 'reports-queue' && ['Administrator', 'Community Moderator'].includes(role) && renderReports()}
               {screen === 'reported-listings' && role === 'Community Moderator' && renderReportedListings()}
               {screen === 'actions' && role === 'Community Moderator' && renderModerationActions()}
+              {screen === 'exchanges' && <ExchangesPanel token={token} title={activeNavigationLabel} />}
+              {screen === 'drives' && <CollectionDrivesPanel token={token} />}
+              {screen === 'report-problem' && <ReportProblemPanel token={token} />}
+              {screen === 'reuse-history' && <ReuseHistoryPanel token={token} />}
+              {screen === 'receive-items' && <ReceiveItemsPanel token={token} />}
               {screen === 'search' && <SearchPanel token={token} />}
               {screen === 'notifications' && <NotificationsPanel token={token} onChange={() => setRefreshVersion((value) => value + 1)} />}
               {screen === 'profile' && <ProfilePanel token={token} onNameChange={(firstName, lastName) => setAccount({ ...account, firstName, lastName })} />}

@@ -13,6 +13,7 @@ from api.views import (
     UserDirectoryView,
 )
 from api.workflows import AccountStatusView, CampusListingCreateView
+from api.exchange_views import ExchangeCancelView, ProblemReportContextView
 
 
 class DatabaseApiTests(SimpleTestCase):
@@ -150,6 +151,66 @@ class DatabaseApiTests(SimpleTestCase):
         self.assertIn("rp.status IN ('Open', 'Under Review')", query)
         self.assertIn('rp.item_id IS NOT NULL', query)
         self.assertIn('ownerReportedListingsCount', query)
+
+    @patch('api.exchange_views.query_all')
+    @patch('api.exchange_views.member_organization_ids', return_value=[0])
+    def test_report_context_returns_selectable_targets(self, member_organization_ids, query_all):
+        query_all.side_effect = [
+            [{'id': 8, 'title': 'Desk lamp'}],
+            [{'id': 3, 'title': 'Desk lamp'}],
+            [{'id': 2, 'title': 'Fall drive'}],
+        ]
+        request = self.factory.get('/api/reports/context/')
+        force_authenticate(
+            request,
+            user=AuthenticatedAccount(10, 'Jordan', 'Davis', 'jordan2.davis@famu.edu', 'Campus User', 'Active'),
+        )
+
+        response = ProblemReportContextView.as_view()(request)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data['items'][0]['title'], 'Desk lamp')
+        self.assertEqual(response.data['exchanges'][0]['id'], 3)
+        self.assertIn('No-Show', response.data['reasons'])
+
+    @patch('api.exchange_views.notify')
+    @patch('api.exchange_views.connection')
+    @patch('api.exchange_views.member_organization_ids', return_value=[0])
+    @patch('api.exchange_views.query_one')
+    def test_exchange_participant_can_cancel_scheduled_exchange(
+        self,
+        query_one,
+        member_organization_ids,
+        connection,
+        notify,
+    ):
+        query_one.side_effect = [
+            {'reservation_id': 17, 'status': 'Scheduled'},
+            {
+                'reservation_id': 17,
+                'status': 'Active',
+                'reserved_by_user_id': 11,
+                'receiver_organization_id': None,
+                'item_id': 8,
+                'title': 'Desk lamp',
+                'pickup_location': 'Student Union',
+                'posted_by_user_id': 10,
+                'owner_organization_id': None,
+            },
+        ]
+        request = self.factory.post('/api/exchanges/3/cancel/', {}, format='json')
+        force_authenticate(
+            request,
+            user=AuthenticatedAccount(10, 'Jordan', 'Davis', 'jordan2.davis@famu.edu', 'Campus User', 'Active'),
+        )
+
+        with patch('api.exchange_views.transaction.atomic'):
+            response = ExchangeCancelView.as_view()(request, exchange_id=3)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data['status'], 'Failed')
+        cursor = connection.cursor.return_value.__enter__.return_value
+        self.assertTrue(any("UPDATE exchange SET status = 'Failed'" in str(call.args[0]) for call in cursor.execute.call_args_list))
 
 
 class WorkflowApiTests(SimpleTestCase):

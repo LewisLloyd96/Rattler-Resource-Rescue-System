@@ -5,3 +5,10 @@
 GRANT INSERT ON rattler_resource_rescue.user TO 'rrrs_app'@'%';
 GRANT UPDATE (first_name, last_name, password_hash, email_verified_at) ON rattler_resource_rescue.user TO 'rrrs_app'@'%';
 GRANT INSERT, UPDATE (is_read) ON rattler_resource_rescue.notification TO 'rrrs_app'@'%';
+
+-- Campus User and Department Representative (exchanges, drives, problem reports, receiving items)
+GRANT INSERT, UPDATE ON rattler_resource_rescue.exchange TO 'rrrs_app'@'%';
+GRANT UPDATE ON rattler_resource_rescue.reservation TO 'rrrs_app'@'%';
+GRANT INSERT ON rattler_resource_rescue.report TO 'rrrs_app'@'%';
+GRANT INSERT ON rattler_resource_rescue.event_item TO 'rrrs_app'@'%';
+GRANT INSERT ON rattler_resource_rescue.item_image TO 'rrrs_app'@'%';

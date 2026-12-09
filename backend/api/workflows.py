@@ -23,6 +23,7 @@ class ListingCreateSerializer(serializers.Serializer):
     item_condition = serializers.ChoiceField(choices=['New', 'Like New', 'Good', 'Fair', 'Poor'])
     quantity = serializers.IntegerField(min_value=1, max_value=2147483647)
     pickup_location = serializers.CharField(max_length=200)
+    image_url = serializers.URLField(max_length=500, required=False, allow_blank=True)
 
 
 class MessageCreateSerializer(serializers.Serializer):
@@ -171,6 +172,11 @@ class CampusListingCreateView(APIView):
                 ],
             )
             item_id = cursor.lastrowid
+            if values.get('image_url'):
+                cursor.execute(
+                    'INSERT INTO item_image (item_id, image_url, display_order) VALUES (%s, %s, 1)',
+                    [item_id, values['image_url']],
+                )
         return Response(
             {'id': item_id, 'status': listing_status},
             status=status.HTTP_201_CREATED,
@@ -548,6 +554,8 @@ class PendingListingsView(APIView):
             JOIN category c ON c.category_id = i.category_id
             JOIN user u ON u.user_id = i.posted_by_user_id
             WHERE i.status = 'Pending Review'
+              -- Collection-drive donations are reviewed by the hosting organization instead.
+              AND NOT EXISTS (SELECT 1 FROM event_item ei WHERE ei.item_id = i.item_id)
             ORDER BY i.created_at, i.item_id
             """
         )
@@ -627,11 +635,21 @@ class DepartmentListingView(CampusListingCreateView):
                 raise ValidationError('Only available or pending listings can be edited.')
             if 'category_id' in values and values['category_id'] != item['category_id']:
                 active_listing_category(values['category_id'])
-            assignments = ', '.join(f'{field} = %s' for field in values)
-            cursor.execute(
-                f'UPDATE item SET {assignments} WHERE item_id = %s AND owner_organization_id = %s',
-                [*values.values(), item_id, department['id']],
-            )
+            image_url = values.pop('image_url', None)
+            if values:
+                assignments = ', '.join(f'{field} = %s' for field in values)
+                cursor.execute(
+                    f'UPDATE item SET {assignments} WHERE item_id = %s AND owner_organization_id = %s',
+                    [*values.values(), item_id, department['id']],
+                )
+            if image_url:
+                cursor.execute(
+                    """
+                    INSERT INTO item_image (item_id, image_url, display_order) VALUES (%s, %s, 1)
+                    ON DUPLICATE KEY UPDATE image_url = VALUES(image_url)
+                    """,
+                    [item_id, image_url],
+                )
         return Response({'id': item_id, 'status': item['status']})
 
 
