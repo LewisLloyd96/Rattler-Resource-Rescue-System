@@ -15,6 +15,8 @@
 
 Use cases not listed in that table were built in Sprints I–V.
 
+The slides for the demonstration are in [`Final_Presentation.pdf`](Final_Presentation.pdf).
+
 ## Use case list
 
 All sample accounts use the password `Rattler2026!`.
