@@ -338,7 +338,8 @@ class CategoriesView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
-        if request.user.role not in {'Administrator', 'Campus User', 'Department Representative'}:
+        if request.user.role not in {'Administrator', 'Campus User', 'Department Representative',
+                                     'Student Organization Representative'}:
             raise PermissionDenied('You cannot view item categories.')
         active_filter = '' if request.user.role == 'Administrator' else 'WHERE is_active = TRUE'
         return Response({
@@ -451,7 +452,35 @@ class ActivityReportsView(APIView):
                 'metrics': metrics,
                 'byCategory': by_category,
             })
-        raise PermissionDenied('Only administrators and department representatives can view activity reports.')
+        if request.user.role == 'Student Organization Representative':
+            organization = _organization_for_user(request.user, 'Student Organization')
+            metrics = query_one(
+                """
+                SELECT
+                  (SELECT COUNT(*) FROM item WHERE owner_organization_id = %s) AS totalListings,
+                  (SELECT COUNT(*) FROM item WHERE owner_organization_id = %s AND status = 'Available') AS availableItems,
+                  (SELECT COUNT(*) FROM reservation r JOIN item i ON i.item_id = r.item_id
+                    WHERE i.owner_organization_id = %s AND r.status IN ('Pending', 'Active')) AS openReservations,
+                  (SELECT COUNT(*) FROM reservation WHERE receiver_organization_id = %s AND status = 'Completed') AS itemsReceived,
+                  (SELECT COUNT(*) FROM collection_event WHERE organization_id = %s) AS eventsHosted,
+                  (SELECT COUNT(*) FROM event_item ei JOIN collection_event e ON e.event_id = ei.event_id
+                    WHERE e.organization_id = %s AND ei.distribution_status IN ('Accepted', 'Available', 'Distributed')) AS donationsAccepted,
+                  (SELECT COUNT(*) FROM event_item ei JOIN collection_event e ON e.event_id = ei.event_id
+                    WHERE e.organization_id = %s AND ei.distribution_status = 'Distributed') AS itemsDistributed
+                """,
+                [organization['id']] * 7,
+            )
+            by_category = query_all(
+                """
+                SELECT c.name AS category, COUNT(i.item_id) AS listings
+                FROM item i JOIN category c ON c.category_id = i.category_id
+                WHERE i.owner_organization_id = %s
+                GROUP BY c.category_id, c.name ORDER BY c.name
+                """,
+                [organization['id']],
+            )
+            return Response({'scope': organization['name'], 'metrics': metrics, 'byCategory': by_category})
+        raise PermissionDenied('Only administrators and organization representatives can view activity reports.')
 
 
 class SystemSettingsView(APIView):
@@ -608,17 +637,18 @@ class AccountStatusView(APIView):
 
 class DepartmentListingView(CampusListingCreateView):
     permission_classes = [IsAuthenticated, IsDepartmentRepresentative]
+    organization_type = 'Department'
 
     def post(self, request, item_id=None):
         if item_id is not None:
             raise MethodNotAllowed(request.method)
-        department = _organization_for_user(request.user, 'Department')
+        department = _organization_for_user(request.user, self.organization_type)
         return self.create(request, department['id'])
 
     def patch(self, request, item_id=None):
         if item_id is None:
             raise MethodNotAllowed(request.method)
-        department = _organization_for_user(request.user, 'Department')
+        department = _organization_for_user(request.user, self.organization_type)
         serializer = ListingCreateSerializer(data=request.data, partial=True)
         serializer.is_valid(raise_exception=True)
         values = serializer.validated_data
@@ -630,7 +660,7 @@ class DepartmentListingView(CampusListingCreateView):
                 [item_id, department['id']],
             )
             if not item:
-                raise NotFound('Department listing not found.')
+                raise NotFound(f'{self.organization_type} listing not found.')
             if item['status'] not in {'Available', 'Pending Review'}:
                 raise ValidationError('Only available or pending listings can be edited.')
             if 'category_id' in values and values['category_id'] != item['category_id']:

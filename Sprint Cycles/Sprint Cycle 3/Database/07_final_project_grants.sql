@@ -12,3 +12,7 @@ GRANT UPDATE ON rattler_resource_rescue.reservation TO 'rrrs_app'@'%';
 GRANT INSERT ON rattler_resource_rescue.report TO 'rrrs_app'@'%';
 GRANT INSERT ON rattler_resource_rescue.event_item TO 'rrrs_app'@'%';
 GRANT INSERT ON rattler_resource_rescue.item_image TO 'rrrs_app'@'%';
+
+-- Student Organization Representative (drive donations, giveaway distribution, event status)
+GRANT UPDATE ON rattler_resource_rescue.event_item TO 'rrrs_app'@'%';
+GRANT UPDATE (status) ON rattler_resource_rescue.collection_event TO 'rrrs_app'@'%';

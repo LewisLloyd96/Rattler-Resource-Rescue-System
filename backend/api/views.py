@@ -359,7 +359,7 @@ class OrganizationWorkspaceView(APIView):
             placeholders = ', '.join(['%s'] * len(event_ids))
             event_items = query_all(
                 f"""
-                SELECT ei.event_id AS eventId, ei.item_id AS itemId, i.title,
+                SELECT ei.event_item_id AS id, ei.event_id AS eventId, ei.item_id AS itemId, i.title,
                        CONCAT(u.first_name, ' ', u.last_name) AS contributor,
                        ei.distribution_status AS status
                 FROM event_item ei

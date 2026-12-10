@@ -78,6 +78,7 @@ import type {
   SystemSetting,
 } from './data'
 import { CollectionDrivesPanel, ExchangesPanel, ReceiveItemsPanel, ReportProblemPanel, ReuseHistoryPanel } from './features/exchanges'
+import { EventManager, OrganizationListingForm } from './features/organization'
 import { NotificationBell, NotificationsPanel, ProfilePanel, RegisterForm, SearchPanel } from './features/account'
 
 type Screen = 'overview' | 'users' | 'categories' | 'reports-queue' | 'reported-listings' | 'activity' | 'settings'
@@ -156,6 +157,7 @@ const roleNavigation: Record<Role, NavigationItem[]> = {
     { label: 'Exchanges', screen: 'exchanges', icon: HandHelping },
     { label: 'Reuse history', screen: 'reuse-history', icon: Leaf },
     { label: 'Report a problem', screen: 'report-problem', icon: Flag },
+    { label: 'Activity report', screen: 'activity', icon: ClipboardList },
   ],
   'Community Moderator': [
     { label: 'Overview', screen: 'overview', icon: LayoutDashboard },
@@ -505,7 +507,7 @@ function App() {
       load = getSystemSettings(token, controller.signal)
         .then((result) => ({ kind: 'settings', settings: result.settings }))
     } else if (requestedScreen === 'activity'
-      && ['Administrator', 'Department Representative'].includes(account.role)) {
+      && ['Administrator', 'Department Representative', 'Student Organization Representative'].includes(account.role)) {
       load = getActivityReport(token, controller.signal)
         .then((report) => ({ kind: 'activity', report }))
     } else if (requestedScreen === 'browse' && account.role === 'Campus User') {
@@ -998,6 +1000,7 @@ function App() {
     return (
       <>
         <SectionTitle eyebrow="Organization inventory" title="Listings & reservations" description={`Items and reservation activity associated with ${organization.organization.name}.`} />
+        <OrganizationListingForm token={token} run={runFeatureAction} busy={featureBusy} />
         <h3 className="mb-3 text-lg font-bold text-slate-900">Listings</h3>
         {organization.listings.length ? <ListingCards items={organization.listings} /> : <EmptyState>Your organization has no listings in the database.</EmptyState>}
         <h3 className="mb-3 mt-8 text-lg font-bold text-slate-900">Reservations</h3>
@@ -1057,28 +1060,7 @@ function App() {
           </label>
           <button disabled={featureBusy} className={primaryButton}>Create event</button>
         </form>
-        {organization.events.length ? (
-          <div className="grid gap-4 lg:grid-cols-2">
-            {organization.events.map((event: CollectionEvent) => (
-              <article key={event.id} className="rounded-2xl border border-stone-200 bg-white p-5 shadow-sm">
-                <div className="flex items-center justify-between gap-3"><span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-800">{event.type}</span><StatusBadge status={event.status} /></div>
-                <h4 className="mt-3 font-bold text-slate-900">{event.title}</h4>
-                <p className="mt-1 text-sm leading-6 text-slate-500">{event.description}</p>
-                {event.instructions && <p className="mt-1 text-sm text-slate-600">{event.instructions}</p>}
-                <p className="mt-3 text-xs text-slate-500">{event.date} · {event.location}</p>
-                {organization.eventItems.filter((eventItem: EventItem) => eventItem.eventId === event.id).length > 0 && (
-                  <ul className="mt-4 space-y-2 border-t border-stone-100 pt-3">
-                    {organization.eventItems.filter((eventItem: EventItem) => eventItem.eventId === event.id).map((eventItem: EventItem) => (
-                      <li key={eventItem.itemId} className="flex items-center justify-between gap-2 text-sm">
-                        <span className="truncate text-slate-700">{eventItem.title}</span><StatusBadge status={eventItem.status} />
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </article>
-            ))}
-          </div>
-        ) : <EmptyState>Your organization has no drives or giveaways in the database.</EmptyState>}
+        <EventManager token={token} workspace={organization} run={runFeatureAction} busy={featureBusy} />
       </>
     )
   }
@@ -1652,7 +1634,7 @@ function App() {
               {screen === 'overview' && renderOverview()}
               {screen === 'users' && role === 'Administrator' && renderUsers()}
               {screen === 'categories' && role === 'Administrator' && renderCategories()}
-              {screen === 'activity' && ['Administrator', 'Department Representative'].includes(role) && renderActivityReport()}
+              {screen === 'activity' && ['Administrator', 'Department Representative', 'Student Organization Representative'].includes(role) && renderActivityReport()}
               {screen === 'settings' && role === 'Administrator' && renderSystemSettings()}
               {screen === 'browse' && role === 'Campus User' && renderBrowse()}
               {screen === 'create-listing' && role === 'Campus User' && renderCreateListing()}

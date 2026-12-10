@@ -1,6 +1,6 @@
 from django.urls import path
 
-from api import account_views, exchange_views
+from api import account_views, exchange_views, organization_views
 
 from api.views import (
     CurrentAccountView,
@@ -67,3 +67,4 @@ urlpatterns = [
 
 urlpatterns += account_views.urlpatterns
 urlpatterns += exchange_views.urlpatterns
+urlpatterns += organization_views.urlpatterns

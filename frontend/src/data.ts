@@ -58,6 +58,7 @@ export type CollectionEvent = {
 }
 
 export type EventItem = {
+  id?: number
   eventId: number
   itemId: number
   title: string
