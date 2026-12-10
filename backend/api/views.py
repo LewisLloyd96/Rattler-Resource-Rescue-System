@@ -9,6 +9,7 @@ from rest_framework.views import APIView
 
 from api.authentication import SignedTokenAuthentication, TOKEN_SALT
 from api.db import query_all, query_one
+from api.restrictions import check_restriction
 from api.permissions import (
     IsAdministrator,
     IsAdministratorOrModerator,
@@ -264,6 +265,7 @@ class ItemReservationView(APIView):
     permission_classes = [IsAuthenticated, IsCampusUser]
 
     def post(self, request, item_id):
+        check_restriction(request.user.id, 'Reservation Restriction')
         if not query_one(
             'SELECT item_id FROM v_available_items WHERE item_id = %s',
             [item_id],
@@ -410,6 +412,10 @@ class ReportQueueView(APIView):
             where.append('(rp.item_id IS NOT NULL OR rp.event_id IS NOT NULL)')
         elif report_type == 'Exchange problem':
             where.append("(rp.exchange_id IS NOT NULL OR rp.reason = 'Suspicious Activity')")
+        elif report_type == 'Account':
+            where.append('rp.reported_user_id IS NOT NULL')
+        elif report_type == 'Collection drive':
+            where.append('rp.event_id IS NOT NULL')
         where_sql = f"WHERE {' AND '.join(where)}" if where else ''
         reports = query_all(
             f"""
@@ -429,6 +435,12 @@ class ReportQueueView(APIView):
                    rp.details,
                    DATE_FORMAT(rp.created_at, '%%b %%e, %%Y') AS date,
                    mc.status AS caseStatus, mc.resolution AS decision,
+                   mc.case_id AS caseId, mc.findings AS caseFindings,
+                   rp.reported_user_id AS reportedUserId,
+                   CONCAT(target_user.first_name, ' ', target_user.last_name) AS reportedUser,
+                   target_user.email AS reportedUserEmail, target_user.account_status AS reportedUserStatus,
+                   (SELECT COUNT(*) FROM report other WHERE other.reported_user_id = rp.reported_user_id) AS reportedUserReportCount,
+                   rp.event_id AS eventId, ev.status AS eventStatus, ev_org.name AS eventOrganization,
                    rp.item_id AS reportedItemId,
                    CASE
                      WHEN i.item_id IS NULL THEN NULL
@@ -450,6 +462,7 @@ class ReportQueueView(APIView):
             LEFT JOIN item i ON i.item_id = rp.item_id
             LEFT JOIN user item_owner ON item_owner.user_id = i.posted_by_user_id
             LEFT JOIN collection_event ev ON ev.event_id = rp.event_id
+            LEFT JOIN organization ev_org ON ev_org.organization_id = ev.organization_id
             LEFT JOIN moderation_case mc ON mc.report_id = rp.report_id
             {where_sql}
             ORDER BY FIELD(rp.status, 'Open', 'Under Review', 'Resolved', 'Dismissed'),

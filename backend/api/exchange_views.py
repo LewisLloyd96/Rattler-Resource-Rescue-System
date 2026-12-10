@@ -13,6 +13,7 @@ from rest_framework.views import APIView
 from api.account_views import notify
 from api.db import query_all, query_one
 from api.permissions import IsCampusUser
+from api.restrictions import check_restriction
 from api.workflows import ListingCreateSerializer, _organization_for_user, active_listing_category
 
 EXCHANGE_ROLES = {'Campus User', 'Department Representative', 'Student Organization Representative'}
@@ -441,6 +442,7 @@ class ReceiveItemsView(APIView):
         return Response({'organization': organization, 'items': items, 'categories': categories})
 
     def post(self, request, item_id):
+        check_restriction(request.user.id, 'Reservation Restriction')
         organization = self.organization(request)
         note = str(request.data.get('note', '')).strip()[:1000] or None
         if not query_one('SELECT item_id FROM v_available_items WHERE item_id = %s', [item_id]):
@@ -494,6 +496,7 @@ class CollectionDrivesView(APIView):
         return Response({'events': events, 'contributions': contributions})
 
     def post(self, request, event_id):
+        check_restriction(request.user.id, 'Listing Restriction')
         serializer = ListingCreateSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         values = serializer.validated_data

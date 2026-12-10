@@ -7,6 +7,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from api.db import query_all, query_one
+from api.restrictions import check_restriction
 from api.permissions import (
     IsAdministrator,
     IsCampusUser,
@@ -128,6 +129,7 @@ class CampusListingCreateView(APIView):
         return self.create(request)
 
     def create(self, request, organization_id=None):
+        check_restriction(request.user.id, 'Listing Restriction')
         serializer = ListingCreateSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         values = serializer.validated_data
@@ -283,6 +285,7 @@ class MessagesView(APIView):
         return Response({'messages': messages})
 
     def post(self, request):
+        check_restriction(request.user.id, 'Messaging Restriction')
         serializer = MessageCreateSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         values = serializer.validated_data
@@ -415,7 +418,11 @@ class ActivityReportsView(APIView):
                   (SELECT COUNT(*) FROM item WHERE status = 'Available') AS availableItems,
                   (SELECT COUNT(*) FROM reservation WHERE status IN ('Pending', 'Active')) AS openReservations,
                   (SELECT COUNT(*) FROM report WHERE status IN ('Open', 'Under Review')) AS openReports,
-                  (SELECT COUNT(*) FROM collection_event WHERE status IN ('Planned', 'Active')) AS activeEvents
+                  (SELECT COUNT(*) FROM collection_event WHERE status IN ('Planned', 'Active')) AS activeEvents,
+                  (SELECT COUNT(*) FROM reservation WHERE status = 'Completed') AS itemsReused,
+                  (SELECT COUNT(*) FROM event_item WHERE distribution_status = 'Distributed') AS driveItemsDistributed,
+                  (SELECT COALESCE(SUM(i.estimated_value), 0) FROM reservation r JOIN item i ON i.item_id = r.item_id
+                    WHERE r.status = 'Completed') AS estimatedValueReused
                 """
             )
             by_category = query_all(

@@ -79,6 +79,8 @@ import type {
 } from './data'
 import { CollectionDrivesPanel, ExchangesPanel, ReceiveItemsPanel, ReportProblemPanel, ReuseHistoryPanel } from './features/exchanges'
 import { EventManager, OrganizationListingForm } from './features/organization'
+import { OrganizationsAdminPanel, RolesPanel, SystemActivityPanel } from './features/admin'
+import { ModerationCasesPanel, ReportListPanel } from './features/moderation'
 import { NotificationBell, NotificationsPanel, ProfilePanel, RegisterForm, SearchPanel } from './features/account'
 
 type Screen = 'overview' | 'users' | 'categories' | 'reports-queue' | 'reported-listings' | 'activity' | 'settings'
@@ -88,6 +90,7 @@ type Screen = 'overview' | 'users' | 'categories' | 'reports-queue' | 'reported-
   | 'organization-drives' | 'organization-profile' | 'actions'
   | 'search' | 'notifications' | 'profile'
   | 'exchanges' | 'drives' | 'report-problem' | 'reuse-history' | 'receive-items'
+  | 'reported-users' | 'drive-reports' | 'cases' | 'organizations' | 'roles' | 'system-activity'
 type NavigationItem = { label: string; screen: Screen; icon: LucideIcon }
 type WorkspaceData =
   | { kind: 'users'; users: Account[]; roles: string[] }
@@ -123,6 +126,10 @@ const roleNavigation: Record<Role, NavigationItem[]> = {
     { label: 'Review reports', screen: 'reports-queue', icon: Flag },
     { label: 'Activity reports', screen: 'activity', icon: ClipboardList },
     { label: 'System settings', screen: 'settings', icon: Settings },
+    { label: 'Escalated cases', screen: 'cases', icon: Shield },
+    { label: 'Departments & orgs', screen: 'organizations', icon: Building2 },
+    { label: 'Roles & permissions', screen: 'roles', icon: BadgeCheck },
+    { label: 'System activity', screen: 'system-activity', icon: LayoutDashboard },
   ],
   'Campus User': [
     { label: 'Overview', screen: 'overview', icon: LayoutDashboard },
@@ -165,6 +172,9 @@ const roleNavigation: Record<Role, NavigationItem[]> = {
     { label: 'Reported listings', screen: 'reported-listings', icon: Package },
     { label: 'Exchange problems', screen: 'reports-queue', icon: HandHelping },
     { label: 'Action history', screen: 'actions', icon: ClipboardList },
+    { label: 'Reported users', screen: 'reported-users', icon: Users },
+    { label: 'Drive reports', screen: 'drive-reports', icon: CalendarDays },
+    { label: 'Moderation cases', screen: 'cases', icon: Shield },
   ],
 }
 
@@ -1656,6 +1666,12 @@ function App() {
               {screen === 'report-problem' && <ReportProblemPanel token={token} />}
               {screen === 'reuse-history' && <ReuseHistoryPanel token={token} />}
               {screen === 'receive-items' && <ReceiveItemsPanel token={token} />}
+              {screen === 'reported-users' && role === 'Community Moderator' && <ReportListPanel token={token} type="Account" onOpenCases={() => openScreen('cases')} />}
+              {screen === 'drive-reports' && role === 'Community Moderator' && <ReportListPanel token={token} type="Collection drive" onOpenCases={() => openScreen('cases')} />}
+              {screen === 'cases' && ['Administrator', 'Community Moderator'].includes(role) && <ModerationCasesPanel token={token} administrator={role === 'Administrator'} />}
+              {screen === 'organizations' && role === 'Administrator' && <OrganizationsAdminPanel token={token} />}
+              {screen === 'roles' && role === 'Administrator' && <RolesPanel token={token} />}
+              {screen === 'system-activity' && role === 'Administrator' && <SystemActivityPanel token={token} />}
               {screen === 'search' && <SearchPanel token={token} />}
               {screen === 'notifications' && <NotificationsPanel token={token} onChange={() => setRefreshVersion((value) => value + 1)} />}
               {screen === 'profile' && <ProfilePanel token={token} onNameChange={(firstName, lastName) => setAccount({ ...account, firstName, lastName })} />}

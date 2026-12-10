@@ -81,9 +81,10 @@ class DatabaseApiTests(SimpleTestCase):
         self.assertEqual(response.status_code, 403)
         query_all.assert_not_called()
 
+    @patch('api.views.check_restriction')
     @patch('api.views.connection')
     @patch('api.views.query_one', return_value={'item_id': 8})
-    def test_campus_user_can_reserve_an_available_item(self, query_one, connection):
+    def test_campus_user_can_reserve_an_available_item(self, query_one, connection, check_restriction):
         cursor = connection.cursor.return_value.__enter__.return_value
         cursor.description = tuple(
             (name,)
@@ -217,9 +218,10 @@ class WorkflowApiTests(SimpleTestCase):
     def setUp(self):
         self.factory = APIRequestFactory()
 
+    @patch('api.workflows.check_restriction')
     @patch('api.workflows.connection')
     @patch('api.workflows.query_one')
-    def test_listing_creation_respects_the_review_setting(self, query_one, connection):
+    def test_listing_creation_respects_the_review_setting(self, query_one, connection, check_restriction):
         query_one.side_effect = [
             {'category_id': 3},
             {'email_verified_at': datetime(2026, 11, 16, 12, 0)},

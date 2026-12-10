@@ -1,0 +1,90 @@
+
+== Part 1: all roles ==
+  PASS  UC Account Registration: campus email registers a Campus User  (201)
+  PASS    stored in MySQL as an unverified Campus User
+  PASS    non-campus email is rejected  (400)
+  PASS    duplicate email is rejected  (400)
+  PASS    verification link sets email_verified_at
+  PASS  UC Sign-in: wrong password is refused  (401)
+  PASS    new account signs in and loads its role
+  PASS  UC Profile Management: name change saved in MySQL
+  PASS    wrong current password is rejected  (400)
+  PASS    password change succeeds and the new password works
+  PASS  UC Notifications: welcome and security notifications listed  (2)
+  PASS    mark all as read updates MySQL
+  PASS  UC Search System Information: finds organizations and items  (200)
+  PASS    campus users do not see account search
+  PASS    administrators can search accounts
+  PASS    one-character search is rejected  (400)
+
+== Part 2: campus users and departments ==
+  PASS  UC Search and Receive Items for Department: search finds the new listing  (200)
+  PASS    reserved for the department in MySQL  (201)
+  PASS    an item that is already reserved cannot be reserved again  (404)
+  PASS    campus users cannot receive items for a department  (403)
+  PASS  UC Arrange and Complete Exchange: giver schedules the pickup  (201)
+  PASS    a pickup time in the past is rejected  (400)
+  PASS    someone outside the exchange cannot confirm it  (403)
+  PASS  UC Arrange Department Exchange: department sees the scheduled pickup
+  PASS    both confirmations complete the exchange, reservation and item  ({'x': 'Completed', 'r': 'Completed', 'i': 'Completed'})
+  PASS  UC View Department Reuse History: received item listed
+  PASS  UC View Personal Reuse History: given item listed
+  PASS  UC Participate in Collection Drives: contribution stored as Pending  (201)
+  PASS    giveaways do not accept contributions  (400)
+  PASS    drive donations stay out of the admin listing review queue
+  PASS  UC Report Item or Exchange Problem: item report stored as Open  (201)
+  PASS    an unknown reason is rejected  (400)
+  PASS  UC Report Problem (department): department reports an account  (201)
+  PASS    the reporter can follow their report status
+  PASS    moderators cannot file reports through this form  (403)
+
+== Part 3: student organizations ==
+  PASS  UC List Organization Items: listing owned by the organization in MySQL  (201)
+  PASS    quantity 0 is rejected  (400)
+  PASS    a department representative cannot post as a student organization  (403)
+  PASS    the organization can edit its listing
+  PASS  UC Reserve or Receive Items for Organization: reserved for the club  (201)
+  PASS  UC Manage Organization Exchanges: the club sees its exchanges
+  PASS    the club schedules the pickup  (201)
+  PASS  UC Manage Drive Donations: a pending donation cannot be distributed before it is accepted  (400)
+  PASS    accepting records receipt and transfers the item to the club  (Accepted)
+  PASS    other roles cannot manage donations  (403)
+  PASS  UC Manage Giveaway Distribution: organization item added to the giveaway  (201)
+  PASS    items the club does not own are rejected  (400)
+  PASS    the giveaway is started
+  PASS    distributing marks the item Distributed and Completed
+  PASS  UC View Organization Activity History: events, items and reservations returned
+  PASS  UC Generate Organization Activity Report: report includes distribution totals  ({'totalListings': 7, 'availableItems': 3, 'openReservations': 0, 'itemsReceived': 1, 'eventsHosted': 3, 'donationsAccepted': 5, 'itemsDistributed': 2})
+  PASS    campus users cannot open organization reports  (403)
+
+== Part 4: moderators and administrators ==
+  PASS  UC Review Reported Users: report shows the member, status and report count  (200)
+  PASS  UC Review Collection Drive Reports: only event reports are listed  (200)
+  PASS  UC Manage Moderation Cases: case opened and report moved to Under Review  (201)
+  PASS    a second case for the same report is rejected  (400)
+  PASS    findings saved
+  PASS    campus users cannot see moderation cases  (403)
+  PASS  UC Warn or Temporarily Restrict Users: warning recorded and the member notified  (201)
+  PASS    a restriction without a length is rejected  (400)
+  PASS    7-day messaging restriction stored with its end date  (201)
+  PASS    the restricted member cannot send messages  (A moderator restricted your messaging privileges until 2026-12-16 03:41.)
+  PASS    the rest of the account still works  (200)
+  PASS  UC Escalate Serious Issues: case escalated to an administrator  (Escalated)
+  PASS    moderators can no longer change an escalated case  (403)
+  PASS    the administrator sees the escalated case
+  PASS  UC Review Reported Activity: administrator closes the case and resolves the report  ({'status': 'Closed', 'report': 'Resolved'})
+  PASS  UC Manage Departments and Student Organizations: organization created  (201)
+  PASS    duplicate names are rejected  (400)
+  PASS    a student organization representative is added  (201)
+  PASS    a campus user cannot represent an organization  (400)
+  PASS    the organization is deactivated
+  PASS  UC Manage Roles and Permissions: role and permission matrix loads  (200)
+  PASS    a permission is granted and revoked in MySQL
+  PASS    administrator permissions cannot be removed  (400)
+  PASS    role change saved and written to the audit log  (200)
+  PASS    administrators cannot change their own role  (400)
+  PASS    moderators cannot manage roles  (403)
+  PASS  UC Monitor System Activity: feed and audit log returned  (200)
+  PASS  UC Generate System-Usage and Reuse Reports: reuse totals included  ({'registeredUsers': 18, 'totalListings': 31, 'availableItems': 13, 'openReservations': 6, 'openReports': 4, 'activeEvents': 4, 'itemsReused': 4, 'driveItemsDistributed': 2, 'estimatedValueReused': 870.0})
+
+80/80 checks passed

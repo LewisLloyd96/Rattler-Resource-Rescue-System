@@ -16,3 +16,11 @@ GRANT INSERT ON rattler_resource_rescue.item_image TO 'rrrs_app'@'%';
 -- Student Organization Representative (drive donations, giveaway distribution, event status)
 GRANT UPDATE ON rattler_resource_rescue.event_item TO 'rrrs_app'@'%';
 GRANT UPDATE (status) ON rattler_resource_rescue.collection_event TO 'rrrs_app'@'%';
+
+-- Community Moderator and Administrator (cases, warnings/restrictions, organizations, roles, audit log)
+GRANT INSERT ON rattler_resource_rescue.moderation_action TO 'rrrs_app'@'%';
+GRANT INSERT ON rattler_resource_rescue.organization TO 'rrrs_app'@'%';
+GRANT INSERT, UPDATE ON rattler_resource_rescue.organization_member TO 'rrrs_app'@'%';
+GRANT INSERT, DELETE ON rattler_resource_rescue.role_permission TO 'rrrs_app'@'%';
+GRANT UPDATE (role_id) ON rattler_resource_rescue.user TO 'rrrs_app'@'%';
+GRANT INSERT ON rattler_resource_rescue.audit_log TO 'rrrs_app'@'%';
